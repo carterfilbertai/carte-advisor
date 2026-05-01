@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Carte Advisor</title>
+  <style>
+    :root {
+      --bg: #0D0E14;
+      --s1: #161820;
+      --s2: #1E2029;
+      --s3: #252732;
+      --border: rgba(255,255,255,0.08);
+      --text: #EEEEF5;
+      --muted: #6E6E90;
+      --amex: #D4A827;
+      --amex-dim: rgba(212,168,39,0.10);
+      --amex-border: rgba(212,168,39,0.30);
+      --rev: #7C5CFC;
+      --rev-dim: rgba(124,92,252,0.10);
+      --rev-border: rgba(124,92,252,0.30);
+      --r: 16px;
+      --r-sm: 10px;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', system-ui, sans-serif;
+      min-height: 100vh;
+      padding-bottom: 56px;
+    }
+
+    .wrap { max-width: 720px; margin: 0 auto; padding: 0 14px; }
+
+    /* ── HEADER ── */
+    .hdr { padding: 36px 0 24px; text-align: center; }
+    .hdr h1 { font-size: clamp(19px, 5vw, 24px); font-weight: 800; letter-spacing: -.4px; }
+    .hdr p  { color: var(--muted); font-size: 13px; margin-top: 5px; }
+
+    /* ── BLOCK ── */
+    .block {
+      background: var(--s1);
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      padding: 18px;
+      margin-bottom: 12px;
+    }
+    .block-title {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      color: var(--muted);
+      margin-bottom: 14px;
+    }
+
+    /* ── TOGGLE ÉTRANGER ── */
+    .abroad-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--s1);
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      padding: 14px 18px;
+      margin-bottom: 12px;
+    }
+    .abroad-label { font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+    .abroad-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .sw { position: relative; width: 46px; height: 26px; flex-shrink: 0; }
+    .sw input { opacity: 0; width: 0; height: 0; }
+    .sw-track {
+      position: absolute; inset: 0;
+      background: var(--s3);
+      border-radius: 26px;
+      cursor: pointer;
+      transition: background .2s;
+    }
+    .sw-track::before {
+      content: ''; position: absolute;
+      width: 18px; height: 18px;
+      left: 4px; bottom: 4px;
+      background: #fff;
+      border-radius: 50%;
+      transition: transform .2s;
+    }
+    .sw input:checked + .sw-track { background: var(--rev); }
+    .sw input:checked + .sw-track::before { transform: translateX(20px); }
+
+    /* ── CATEGORIES ── */
+    .cats {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+      gap: 8px;
+    }
+    @media(min-width:480px) {
+      .cats { grid-template-columns: repeat(5, 1fr); }
+    }
+    .cat {
+      background: var(--s2);
+      border: 1.5px solid transparent;
+      border-radius: var(--r-sm);
+      padding: 12px 6px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      transition: border-color .15s, background .15s;
+    }
+    .cat:active { transform: scale(.95); }
+    .cat.sel { border-color: var(--amex); background: var(--amex-dim); }
+    .cat .ci { font-size: 26px; line-height: 1; }
+    .cat .cn { font-size: 11px; font-weight: 600; text-align: center; line-height: 1.3; }
+
+    /* ── AMOUNT ── */
+    .amt-row { position: relative; }
+    .amt-row .sym {
+      position: absolute; left: 14px; top: 50%;
+      transform: translateY(-50%);
+      color: var(--muted); font-size: 16px; pointer-events: none;
+    }
+    .amt-row input { padding-left: 28px; }
+    input[type=number], input[type=text] {
+      width: 100%;
+      background: var(--s2);
+      border: 1px solid var(--border);
+      border-radius: var(--r-sm);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 17px;
+      padding: 11px 14px;
+      outline: none;
+      transition: border-color .15s;
+      -moz-appearance: textfield;
+      appearance: textfield;
+    }
+    input::-webkit-outer-spin-button,
+    input::-webkit-inner-spin-button { -webkit-appearance: none; }
+    input:focus { border-color: var(--amex); }
+
+    /* ── CARDS SETTINGS ── */
+    .cards-row { display: grid; gap: 10px; }
+    @media(min-width:520px) { .cards-row { grid-template-columns: 1fr 1fr; } }
+
+    .card-block { border-radius: var(--r); padding: 16px; }
+    .card-block.amex { background: var(--amex-dim); border: 1px solid var(--amex-border); }
+    .card-block.rev  { background: var(--rev-dim);  border: 1px solid var(--rev-border); }
+
+    .card-chip {
+      display: inline-flex; align-items: center; gap: 7px;
+      border-radius: 50px; padding: 4px 10px;
+      font-size: 11px; font-weight: 800; letter-spacing: .4px; text-transform: uppercase;
+      margin-bottom: 12px;
+    }
+    .card-chip.amex { background: var(--amex); color: #000; }
+    .card-chip.rev  { background: var(--rev);  color: #fff; }
+
+    .field-lbl { font-size: 11px; font-weight: 600; color: var(--muted); margin-bottom: 5px; }
+    .field-hint { font-size: 10px; color: var(--muted); margin-top: 4px; line-height: 1.5; }
+
+    /* ── AVANTAGES ── */
+    .av-row {
+      display: flex; align-items: flex-start; justify-content: space-between;
+      gap: 12px; padding: 11px 0;
+    }
+    .av-row + .av-row { border-top: 1px solid var(--border); }
+    .av-name { font-size: 13px; font-weight: 600; }
+    .av-desc { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+    /* ── RESULTS ── */
+    .results {
+      background: var(--s1);
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      overflow: hidden;
+      margin-bottom: 12px;
+    }
+    .res-header { padding: 14px 18px; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 1.2px; color: var(--muted); border-bottom: 1px solid var(--border); }
+
+    .res-cols { display: grid; grid-template-columns: 1fr 1fr; }
+    .res-col { padding: 18px; }
+    .res-col:first-child { border-right: 1px solid var(--border); }
+    .res-badge { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .8px; margin-bottom: 8px; }
+    .res-badge.amex { color: var(--amex); }
+    .res-badge.rev  { color: var(--rev); }
+    .res-pts { font-size: clamp(22px, 6vw, 32px); font-weight: 900; letter-spacing: -1px; line-height: 1; }
+    .res-pts.amex { color: var(--amex); }
+    .res-pts.rev  { color: var(--rev); }
+    .res-pts.gray { color: var(--muted); font-size: 18px; }
+    .res-unit { font-size: 12px; color: var(--muted); margin-top: 4px; }
+    .res-note { font-size: 11px; color: var(--muted); margin-top: 8px; line-height: 1.5; }
+
+    /* ── WINNER ── */
+    .winner {
+      margin: 0 18px 18px;
+      border-radius: var(--r-sm);
+      padding: 13px 16px;
+      display: flex; align-items: flex-start; gap: 10px;
+    }
+    .winner.amex-w { background: var(--amex-dim); border: 1px solid var(--amex-border); }
+    .winner.rev-w  { background: var(--rev-dim);  border: 1px solid var(--rev-border); }
+    .winner.tie    { background: rgba(255,255,255,.04); border: 1px solid var(--border); }
+    .win-ico { font-size: 22px; flex-shrink: 0; margin-top: 1px; }
+    .win-title { font-size: 15px; font-weight: 700; }
+    .win-sub { font-size: 12px; color: var(--muted); margin-top: 3px; line-height: 1.5; }
+
+    /* ── AVANTAGES PANEL ── */
+    .av-panel { padding: 0 18px 18px; display: none; }
+    .av-panel.show { display: block; }
+    .av-list { display: flex; flex-direction: column; gap: 7px; }
+    .av-chip {
+      background: var(--amex-dim);
+      border: 1px solid var(--amex-border);
+      border-radius: var(--r-sm);
+      padding: 9px 12px;
+      font-size: 12px;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .av-chip .av-ico { font-size: 16px; flex-shrink: 0; }
+
+    /* ── CTA ── */
+    .cta {
+      width: 100%;
+      padding: 15px;
+      border: none;
+      border-radius: var(--r);
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity .15s, transform .1s;
+      letter-spacing: -.2px;
+    }
+    .cta:active { transform: scale(.98); opacity: .9; }
+    .cta.amex-w { background: var(--amex); color: #000; }
+    .cta.rev-w  { background: var(--rev);  color: #fff; }
+    .cta.tie    { background: var(--s3);   color: var(--text); }
+
+    /* ── SOURCES ── */
+    .src { font-size: 10px; color: var(--muted); margin-top: 10px; text-align: center; line-height: 1.8; }
+    .src a { color: var(--muted); }
+  </style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- HEADER -->
+  <div class="hdr">
+    <h1>💳 Carte Advisor</h1>
+    <p>Amex Platinum · Revolut Metal — Quelle carte sortir ?</p>
+  </div>
+
+  <!-- ÉTRANGER -->
+  <div class="abroad-row">
+    <div>
+      <div class="abroad-label">🌍 Paiement à l'étranger</div>
+      <div class="abroad-sub">Hors zone euro / devise étrangère</div>
+    </div>
+    <label class="sw"><input type="checkbox" id="abroad" onchange="go()" /><span class="sw-track"></span></label>
+  </div>
+
+  <!-- CATÉGORIE -->
+  <div class="block">
+    <div class="block-title">Catégorie de dépense</div>
+    <div class="cats" id="cats">
+      <div class="cat sel" data-id="online"      onclick="selCat(this)"><span class="ci">🖥️</span><span class="cn">En ligne</span></div>
+      <div class="cat"     data-id="travel"       onclick="selCat(this)"><span class="ci">✈️</span><span class="cn">Voyage</span></div>
+      <div class="cat"     data-id="restaurant"   onclick="selCat(this)"><span class="ci">🍽️</span><span class="cn">Restaurant</span></div>
+      <div class="cat"     data-id="supermarche"  onclick="selCat(this)"><span class="ci">🛒</span><span class="cn">Courses</span></div>
+      <div class="cat"     data-id="shopping"     onclick="selCat(this)"><span class="ci">🛍️</span><span class="cn">Shopping</span></div>
+      <div class="cat"     data-id="transport"    onclick="selCat(this)"><span class="ci">🚆</span><span class="cn">Transport</span></div>
+      <div class="cat"     data-id="sante"        onclick="selCat(this)"><span class="ci">💊</span><span class="cn">Santé</span></div>
+      <div class="cat"     data-id="loisirs"      onclick="selCat(this)"><span class="ci">🎭</span><span class="cn">Loisirs</span></div>
+      <div class="cat"     data-id="essence"      onclick="selCat(this)"><span class="ci">⛽</span><span class="cn">Essence</span></div>
+      <div class="cat"     data-id="autre"        onclick="selCat(this)"><span class="ci">📦</span><span class="cn">Autre</span></div>
+    </div>
+  </div>
+
+  <!-- MONTANT -->
+  <div class="block">
+    <div class="block-title">Montant de l'achat</div>
+    <div class="amt-row">
+      <span class="sym">€</span>
+      <input type="number" id="montant" value="150" min="1" step="1" oninput="go()" placeholder="0" />
+    </div>
+  </div>
+
+  <!-- PARAMÈTRES CARTES -->
+  <div class="cards-row">
+
+    <!-- AMEX -->
+    <div class="card-block amex">
+      <div class="card-chip amex">AMEX Platinum</div>
+      <div class="field-lbl">Points MR gagnés par €</div>
+      <input type="number" id="amexRate" value="1" min="0.1" step="0.1" oninput="go()" />
+      <div class="field-hint">Taux officiel : 1 pt MR par € dépensé<br>(modifiable si offre spéciale en cours)</div>
+    </div>
+
+    <!-- REVOLUT -->
+    <div class="card-block rev">
+      <div class="card-chip rev">Revolut Metal</div>
+      <div class="field-lbl">RevPoints gagnés par €</div>
+      <input type="number" id="revRate" value="10" min="0.1" step="0.1" oninput="go()" />
+      <div class="field-hint">Change ce chiffre à chaque nouvelle offre<br>(ex: offre ×10 → saisir 10)</div>
+    </div>
+
+  </div>
+
+  <!-- AVANTAGES AMEX -->
+  <div class="block">
+    <div class="block-title">Avantages annexes Amex (optionnel)</div>
+    <div class="av-row">
+      <div>
+        <div class="av-name">🛡️ Protection achats</div>
+        <div class="av-desc">Vol, casse, détérioration — 90 jours après achat</div>
+      </div>
+      <label class="sw"><input type="checkbox" id="av1" onchange="go()" /><span class="sw-track"></span></label>
+    </div>
+    <div class="av-row">
+      <div>
+        <div class="av-name">🔧 Extension de garantie</div>
+        <div class="av-desc">+1 an de garantie constructeur</div>
+      </div>
+      <label class="sw"><input type="checkbox" id="av2" onchange="go()" /><span class="sw-track"></span></label>
+    </div>
+    <div class="av-row">
+      <div>
+        <div class="av-name">↩️ Retour refusé remboursé</div>
+        <div class="av-desc">Si le marchand refuse le retour (plafonné 300 €/an)</div>
+      </div>
+      <label class="sw"><input type="checkbox" id="av3" onchange="go()" /><span class="sw-track"></span></label>
+    </div>
+  </div>
+
+  <!-- RÉSULTATS -->
+  <div class="results" id="results">
+    <div class="res-header">Résultats</div>
+
+    <div class="res-cols">
+      <!-- Amex -->
+      <div class="res-col">
+        <div class="res-badge amex">Amex Platinum</div>
+        <div class="res-pts amex" id="rAmexPts">—</div>
+        <div class="res-unit" id="rAmexUnit"></div>
+        <div class="res-note" id="rAmexNote"></div>
+      </div>
+      <!-- Revolut -->
+      <div class="res-col">
+        <div class="res-badge rev">Revolut Metal</div>
+        <div class="res-pts rev" id="rRevPts">—</div>
+        <div class="res-unit" id="rRevUnit"></div>
+        <div class="res-note" id="rRevNote"></div>
+      </div>
+    </div>
+
+    <!-- Winner -->
+    <div class="winner" id="winner">
+      <span class="win-ico" id="wIco"></span>
+      <div>
+        <div class="win-title" id="wTitle"></div>
+        <div class="win-sub" id="wSub"></div>
+      </div>
+    </div>
+
+    <!-- Avantages actifs -->
+    <div class="av-panel" id="avPanel">
+      <div class="av-list" id="avList"></div>
+    </div>
+  </div>
+
+  <!-- CTA -->
+  <button class="cta" id="cta">Calcule d'abord</button>
+
+  <div class="src">
+    Sources :
+    <a href="https://www.americanexpress.com/fr-fr/carte-de-paiement/carte-platinum-americanexpress/" target="_blank">Amex Platinum France</a> ·
+    <a href="https://help.revolut.com/fr-FR/help/referrals/other-promotions/promotional-cashback/" target="_blank">Revolut RevPoints</a>
+  </div>
+
+</div>
+<script>
+  /* ── données catégories ─────────────────────────────────────────── */
+  const CATS = {
+    online:     { amexOk: true,  amexWarning: false, abroadOk: true,  label: 'achats en ligne' },
+    travel:     { amexOk: true,  amexWarning: false, abroadOk: true,  label: 'voyage / hôtel' },
+    restaurant: { amexOk: true,  amexWarning: true,  abroadOk: false, label: 'restaurant' },
+    supermarche:{ amexOk: false, amexWarning: false, abroadOk: false, label: 'supermarché' },
+    shopping:   { amexOk: true,  amexWarning: false, abroadOk: true,  label: 'shopping' },
+    transport:  { amexOk: true,  amexWarning: true,  abroadOk: false, label: 'transport' },
+    sante:      { amexOk: false, amexWarning: false, abroadOk: true,  label: 'santé' },
+    loisirs:    { amexOk: true,  amexWarning: true,  abroadOk: false, label: 'loisirs' },
+    essence:    { amexOk: false, amexWarning: false, abroadOk: false, label: 'essence' },
+    autre:      { amexOk: true,  amexWarning: true,  abroadOk: true,  label: 'autre' },
+  };
+
+  let currentCat = 'online';
+
+  function selCat(el) {
+    document.querySelectorAll('.cat').forEach(c => c.classList.remove('sel'));
+    el.classList.add('sel');
+    currentCat = el.dataset.id;
+    go();
+  }
+
+  /* ── avantages ──────────────────────────────────────────────────── */
+  const AV_DATA = [
+    { id: 'av1', ico: '🛡️', label: 'Protection achats activée', desc: 'Vol, casse ou détérioration couverts 90 jours' },
+    { id: 'av2', ico: '🔧', label: 'Extension garantie activée', desc: '+1 an sur la garantie constructeur' },
+    { id: 'av3', ico: '↩️', label: 'Retour refusé couvert', desc: 'Remboursement si retour impossible (plafond 300 €/an)' },
+  ];
+
+  /* ── compute ────────────────────────────────────────────────────── */
+  function go() {
+    const montant  = parseFloat(document.getElementById('montant').value) || 0;
+    const amexRate = parseFloat(document.getElementById('amexRate').value) || 1;
+    const revRate  = parseFloat(document.getElementById('revRate').value) || 1;
+    const abroad   = document.getElementById('abroad').checked;
+
+    const cat = CATS[currentCat];
+
+    // Amex acceptée ?
+    let amexAccepted = cat.amexOk;
+    if (abroad && !cat.abroadOk) amexAccepted = false; // certains pays refusent plus
+
+    // Points bruts
+    const amexPts = amexAccepted ? Math.round(montant * amexRate) : 0;
+    const revPts  = Math.round(montant * revRate);
+
+    // Affichage Amex
+    const rAmexPts  = document.getElementById('rAmexPts');
+    const rAmexUnit = document.getElementById('rAmexUnit');
+    const rAmexNote = document.getElementById('rAmexNote');
+
+    if (!amexAccepted) {
+      rAmexPts.textContent  = '✕';
+      rAmexPts.className    = 'res-pts gray';
+      rAmexUnit.textContent = '';
+      rAmexNote.textContent = cat.amexWarning
+        ? '⚠️ Vérifier l\'acceptation avant de payer'
+        : 'Amex généralement refusée dans cette catégorie';
+    } else {
+      rAmexPts.textContent  = amexPts.toLocaleString('fr');
+      rAmexPts.className    = 'res-pts amex';
+      rAmexUnit.textContent = 'points Membership Rewards';
+      rAmexNote.textContent = cat.amexWarning
+        ? '⚠️ Confirme l\'acceptation Amex sur place'
+        : `${amexRate} pt MR / € · transférable en miles (Flying Blue, BA…)`;
+    }
+
+    // Affichage Revolut
+    document.getElementById('rRevPts').textContent  = revPts.toLocaleString('fr');
+    document.getElementById('rRevUnit').textContent = 'RevPoints';
+    document.getElementById('rRevNote').textContent = abroad
+      ? `${revRate} pt / € · taux interbancaire sans frais FX`
+      : `${revRate} pt / € · taux de l'offre en cours`;
+
+    // ── Winner ────────────────────────────────────────────────────
+    const winner = document.getElementById('winner');
+    const wIco   = document.getElementById('wIco');
+    const wTitle = document.getElementById('wTitle');
+    const wSub   = document.getElementById('wSub');
+
+    let cls, ico, title, sub;
+
+    if (!amexAccepted) {
+      cls = 'rev-w'; ico = '💜';
+      title = 'Utilise Revolut Metal';
+      sub   = `L'Amex n'est pas acceptée ici. Tu gagnes ${revPts.toLocaleString('fr')} RevPoints.`;
+    } else if (abroad) {
+      // À l'étranger : Revolut recommandé sauf voyage/santé
+      if (['travel', 'sante'].includes(currentCat)) {
+        cls = 'amex-w'; ico = '🥇';
+        title = 'Utilise l\'Amex Platinum';
+        sub   = `Voyage ou santé à l'étranger : l'assurance Amex prime. Tu gagnes ${amexPts.toLocaleString('fr')} pts MR.`;
+      } else {
+        cls = 'rev-w'; ico = '🥇';
+        title = 'Utilise Revolut Metal';
+        sub   = `À l'étranger, Revolut applique le taux interbancaire (0 % de frais de change). Tu gagnes ${revPts.toLocaleString('fr')} RevPoints.`;
+      }
+    } else {
+      // France / zone euro : compare les taux bruts
+      if (amexPts === revPts) {
+        cls = 'tie'; ico = '🤝';
+        title = 'Résultat identique';
+        sub   = `Les deux cartes rapportent autant de points pour cet achat.`;
+      } else if (amexPts > revPts) {
+        cls = 'amex-w'; ico = '🥇';
+        title = 'Utilise l\'Amex Platinum';
+        sub   = `${amexPts.toLocaleString('fr')} pts MR > ${revPts.toLocaleString('fr')} RevPoints — Amex rapporte plus.`;
+      } else {
+        cls = 'rev-w'; ico = '🥇';
+        title = 'Utilise Revolut Metal';
+        sub   = `${revPts.toLocaleString('fr')} RevPoints > ${amexPts.toLocaleString('fr')} pts MR — Revolut rapporte plus avec cette offre.`;
+      }
+    }
+
+    winner.className = `winner ${cls}`;
+    wIco.textContent   = ico;
+    wTitle.textContent = title;
+    wSub.textContent   = sub;
+
+    // CTA
+    const cta = document.getElementById('cta');
+    cta.className   = `cta ${cls}`;
+    cta.textContent = `👉 ${title}`;
+
+    // ── Avantages actifs ─────────────────────────────────────────
+    const panel  = document.getElementById('avPanel');
+    const avList = document.getElementById('avList');
+    const activeAv = AV_DATA.filter(a => document.getElementById(a.id).checked && amexAccepted);
+    if (activeAv.length > 0) {
+      panel.classList.add('show');
+      avList.innerHTML = activeAv.map(a => `
+        <div class="av-chip">
+          <span class="av-ico">${a.ico}</span>
+          <div>
+            <div style="font-weight:700;color:var(--amex)">${a.label}</div>
+            <div style="color:var(--muted);font-size:11px;margin-top:2px">${a.desc}</div>
+          </div>
+        </div>
+      `).join('');
+    } else {
+      panel.classList.remove('show');
+    }
+  }
+
+  go();
+</script>
+</body>
+</html>
